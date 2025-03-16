@@ -1,15 +1,20 @@
 The input file describes the problem to solve.
 
+
+
 # Format
 It follows the HOCON format, and should be in UTF-8.
 
 The root element of the problem is `gaston`. See each subcategory in the following section. See the example at the end to see how it all fits together.
+
+
 
 # Categories
 
 ## Settings
 
 This category contains global settings. All fields are optional. The root element is `settings`.
+
 
 ### Default values
 
@@ -18,6 +23,7 @@ These settings define default values for the rest of the problem.
 - `default-max-topics-per-slot`: Max number of topics per slot (default is no limit).
 - `default-min-persons-per-topic`: Minimum number of persons per topic, can be overridden on specific topics. Default is `1`.
 - `default-max-persons-per-topic`: Maximum number of persons per topic, can be overridden on specific topics. Default is `10`.
+
 
 ### Absences
 
@@ -35,23 +41,26 @@ The default value for the `absence-adjustment-factor` is 0.8.
 
 ### Unassigned persons
 
-These settings define how to handle persons that are scheduled on no topic (on one or multiple slots). By default, it is not allowed. 
+By default, unassigned persons (persons that aren't scheduled on any topics on some slot) are not allowed.
 
-        - `unassigned`: A bunch of settings about how to handle unassigned persons (to be unassigned is to not be scheduled on any topic, on some slot). Default is no not allow it at all.
-            - `allowed`: If true, Gaston will allow for people staying unassigned. Default is `false`.
-            - `person-anti-preference`: Negative score attached to a person being unassigned. It's counted once for every slot when a person is unassigned. Default value is `-1000`.
-            - `person-multiple-anti-preference`: Additional negative score attached if unassigned on multiple slots (in addition to the basic anti-preference). Useful if you want to make one unassignment acceptable, but not two. Default value is `0`.
-            - `max`: On each slot, maximum number of persons who can be unassigned. Default is unlimited.
-            - `min`: On each slot, minimum number of persons who can be unassigned (the idea being that enough unassigned persons can do something together). Default is `0`, i.e. no minimum.
-            - `persons-anti-preference-scaling`: If present, this settings make the unassignment anti-preference scale with the number of forbidden entries of a person. The more topics are forbidden for them, the less impactful an unassignment will be. Default is none.
-                - `forbidden-ratio-for-maximum`: For a person, if their ratio of forbidden topics to total topics reach this value, the unassignment anti-preference will be set to its maximum value below.Default is `75%`.
-                - `maximum-anti-preference`: If a person has the maximum ratio of forbidden topics, their unassignment anti-preference. Default is `-1`.
+To allow unassigned persons, set `unassigned.allowed` to `true`. You can then precise how to handle unassigned persons with the other settings under `unassigned`.
+
+- `unassigned.person-anti-preference`: Negative score attached to a person being unassigned. It's counted once for every slot when a person is unassigned. Default value is `-1000`, which is almost equivalent to unallowing unassigned persons. Reduce it if you want to use unassigned persons.
+- `unassigned.person-multiple-anti-preference`: Additional negative score attached if a person is unassigned on multiple slots (in addition to the basic anti-preference). Useful if you want to make one unassignment acceptable, but not two. Default value is `0`.
+- `min` and `max`: On each slot, mnimum and maximum number of persons who can be unassigned. Defaults are respectively 0 and unlimited. The idea with the minimum is that if enough persons are unassigned together, they can plan something.
+
+Finally, unassigned persons have some interaction with a person's forbidden topic. In order to discourage putting too many forbidden topics, having multiple of them will reduce the negative score of being unassigned. This is controlled through the `unassigned.persons-anti-preference-scaling` settings. The default (if this settings is not set at all) is to not apply any scaling. To trigger the scaling, simply define the entry with an empty value: `unassigned.persons-anti-preference-scaling = {}`. Sub-settings are:
+- `unassigned.persons-anti-preference-scaling.forbidden-ratio-for-maximum`: For a person, if their ratio of forbidden topics to total topics reach this value, the unassignment anti-preference will be set to its maximum value below. Default is `75%`.
+- `unassigned.persons-anti-preference-scaling.maximum-anti-preference`: If a person has the maximum ratio of forbidden topics, their unassignment anti-preference. Default is `-1` (so being unassigned has very little effect on their score).
+
+Scaling is then applied linearly, between the base anti-preference for 0 forbidden topic, and the indicated anti-preference when the ratio is at or above the one defined in `forbidden-ratio-for-maximum`.
 
 
 ### Others
 
 - `status-display-interval`: How often you want to display new good schedules. You can write any time unit, for example: `20 seconds` or `30 minutes`, or abbreviate it as `20s` or `30m`. Default is `20 seconds`.
 - `incompatibility-anti-preference`: Negative score for a person forced to share a topic with someone it would rather not. Default is `-1000`.
+
 
 
 ## Others
