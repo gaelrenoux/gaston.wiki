@@ -1,16 +1,42 @@
-The input file describes the problem to solve.  To give you an idea the values of the scores, each person has 1000 points distributed over their wishes.
+The input file describes the problem to solve.
 
 # Format
 It follows the HOCON format, and should be in UTF-8.
 
+The root element of the problem is `gaston`. See each subcategory in the following section. See the example at the end to see how it all fits together.
+
 # Categories
-- `gaston`: Root element of the configuration.
-    - `settings`: Global settings. All fields are optional and have a default value.
-        - `status-display-interval`: How often you want to display new good schedules. You can write any time unit, for example: `20 seconds` or `30 minutes`, or abbreviate it as `20s` or `30m`. Default is `20 seconds`.
-        - `incompatibility-anti-preference`: Negative score for a person forced to share a topic with someone it would rather not. Default is `-1000`.
-        - `default-max-topics-per-slot`: Max number of topics per slot (default is no limit.
-        - `default-min-persons-per-topic`: Minimum number of persons per topic, can be overridden on specific topics. Default is `1`.
-        - `default-max-persons-per-topic`: Maximum number of persons per topic, can be overridden on specific topics. Default is `10`.
+
+## Settings
+
+This category contains global settings. All fields are optional. The root element is `settings`.
+
+### Default values
+
+These settings define default values for the rest of the problem.
+
+- `default-max-topics-per-slot`: Max number of topics per slot (default is no limit).
+- `default-min-persons-per-topic`: Minimum number of persons per topic, can be overridden on specific topics. Default is `1`.
+- `default-max-persons-per-topic`: Maximum number of persons per topic, can be overridden on specific topics. Default is `10`.
+
+### Absences
+
+If a person is absent on part of the slots, how should the score be calculated?
+- Without any adjustment, they will usually have lower scores, as they are missing opportunities to be on wished topics. This will lead to them having a higher % of wished topics on the slots they are present.
+- On the other hand, we can adjust their total score, to make them have the same score as someone present on all slots when they are fully satisfied: `real-score = base-score * total-slots-count / (total-slot-counts - absent-slot-counts)`. With this adjustment, a person is only present on 4 slots and are granted 2 wishes they valued at 1, they should have the same score as someone present on 6 slots and granted 3 wishes they valued at 1.
+
+The `absence-adjustment-factor` controls this behavior, by multiplying the count of absent slots. The new formula is therefore: `real-score = base-score * total-slots-count / (total-slot-counts - factor * absent-slot-counts)`.
+- A value of 0 corresponds to the first behavior.
+- A value of 1 corresponds to the second behavior. 
+- With an intermediate value, people missing some slots have slightly better schedules. The reasoning is that if they're not here as much, they should at least enjoy the slots they are here.
+
+The default value for the `absence-adjustment-factor` is 0.8.
+
+
+### Unassigned persons
+
+These settings define how to handle persons that are scheduled on no topic (on one or multiple slots). By default, it is not allowed. 
+
         - `unassigned`: A bunch of settings about how to handle unassigned persons (to be unassigned is to not be scheduled on any topic, on some slot). Default is no not allow it at all.
             - `allowed`: If true, Gaston will allow for people staying unassigned. Default is `false`.
             - `person-anti-preference`: Negative score attached to a person being unassigned. It's counted once for every slot when a person is unassigned. Default value is `-1000`.
@@ -20,7 +46,16 @@ It follows the HOCON format, and should be in UTF-8.
             - `persons-anti-preference-scaling`: If present, this settings make the unassignment anti-preference scale with the number of forbidden entries of a person. The more topics are forbidden for them, the less impactful an unassignment will be. Default is none.
                 - `forbidden-ratio-for-maximum`: For a person, if their ratio of forbidden topics to total topics reach this value, the unassignment anti-preference will be set to its maximum value below.Default is `75%`.
                 - `maximum-anti-preference`: If a person has the maximum ratio of forbidden topics, their unassignment anti-preference. Default is `-1`.
-        - `absence-adjustment-factor`: If a person is absent, with a factor of 1, its score will be adjusted so that it will be the same as someone having the same % of their time on the same wish level. For example: if you're only present on 3 slots and have 3 wishes at 5, you'll have the same score than someone present on 5 slots and 3 wishes at 5. This factor lets you reduce that a bit. Putting a lower factor means that absence counts for less than 1, leading to slightly better schedules for people who are missing some slots. The reasoning: if they're not here as much, they should at least enjoy the slots they are here. 
+
+
+### Others
+
+- `status-display-interval`: How often you want to display new good schedules. You can write any time unit, for example: `20 seconds` or `30 minutes`, or abbreviate it as `20s` or `30m`. Default is `20 seconds`.
+- `incompatibility-anti-preference`: Negative score for a person forced to share a topic with someone it would rather not. Default is `-1000`.
+
+
+## Others
+
     - `tableSettings`: Settings for importing a table. Optional (leave that field out if you are not importing a table). See the *Importing a table* section below for details. 
     - `slots`: The slots on which to schedule, as an array of arrays of slots. The inner arrays contain the slots following each other directly (such as one in the morning and the other in the afternoon of the same day), so that mult-slot topics may be handled. The following lines describe the structure of one slot.
         - `name`: Name of the slot. Must be unique among slots.
