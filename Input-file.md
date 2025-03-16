@@ -1,8 +1,9 @@
+The input file describes the problem to solve.  To give you an idea the values of the scores, each person has 1000 points distributed over their wishes.
 
-## Input file
+# Format
+It follows the HOCON format, and should be in UTF-8.
 
-The input file describes the problem to solve. It follows the HOCON format, and should be in UTF-8. To give you an idea the values of the scores, each person has 1000 points distributed over their wishes.
-
+# Categories
 - `gaston`: Root element of the configuration.
     - `settings`: Global settings. All fields are optional and have a default value.
         - `status-display-interval`: How often you want to display new good schedules. You can write any time unit, for example: `20 seconds` or `30 minutes`, or abbreviate it as `20s` or `30m`. Default is `20 seconds`.
@@ -56,7 +57,7 @@ java -jar target/scala-2.12/gaston-assembly-0.2-SNAPSHOT.jar --generate-input
 ```
 
 
-### Example
+# Example
 
 ```hocon
 gaston = {
